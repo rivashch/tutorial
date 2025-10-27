@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Application Session Analytics</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-blue: #5BA3F5;
+            --light-blue: #2A4A6B;
+            --dark-blue: #7BB8FF;
+            --bg-primary: #0F1419;
+            --bg-secondary: #1A1F2E;
+            --bg-tertiary: #242B3D;
+            --grey-50: #2A3142;
+            --grey-100: #363E52;
+            --grey-200: #4A5568;
+            --grey-300: #5E6B7F;
+            --grey-400: #8892A6;
+            --grey-600: #A5B0C3;
+            --grey-800: #E2E8F0;
+            --white: #F7FAFC;
+            --success: #48BB78;
+            --danger: #F56565;
+            --warning: #ECC94B;
+            --border-color: #2D3748;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--grey-800);
+            line-height: 1.6;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            flex: 1;
+            padding: 5px;
+            margin-left: 70px;
+            transition: margin-left 0.3s ease;
+            height: 100vh;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Side Panel */
+        .side-panel {
+            position: fixed;
+            left: 0;
+            top: 0;
+            height: 100vh;
+            width: 70px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            transition: width 0.3s ease;
+            overflow: hidden;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .side-panel:hover {
+            width: 250px;
+        }
+
+        .side-panel-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+            height: 70px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .side-panel-logo {
+            font-size: 1.8rem;
+            min-width: 30px;
+            text-align: center;
+        }
+
+        .side-panel-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--dark-blue);
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .side-panel:hover .side-panel-title {
+            opacity: 1;
+        }
+
+        .side-panel-nav {
+            flex: 1;
+            padding: 20px 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .side-panel-nav-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px 20px;
+            color: var(--grey-600);
+            text-decoration: none;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border-left: 3px solid transparent;
+        }
+
+        .side-panel-nav-item:hover {
+            background-color: var(--bg-tertiary);
+            color: var(--dark-blue);
+        }
+
+        .side-panel-nav-item.active {
+            background-color: var(--light-blue);
+            color: var(--primary-blue);
+            border-left-color: var(--primary-blue);
+        }
+
+        .side-panel-nav-icon {
+            font-size: 1.5rem;
+            min-width: 30px;
+            text-align: center;
+        }
+
+        .side-panel-nav-text {
+            white-space: nowrap;
+            font-weight: 500;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .side-panel:hover .side-panel-nav-text {
+            opacity: 1;
+        }
+
+        .side-panel-footer {
+            margin-top: auto;
+            border-top: 1px solid var(--border-color);
+        }
+
+        /* Header */
+        .main-header {
+            text-align: center;
+            padding: 5px 0;
+            margin-bottom: 5px;
+            background: linear-gradient(135deg, #1E3A5F, #2D5A8C);
+            color: var(--white);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            flex-shrink: 0;
+        }
+
+        .main-header h1 {
+            font-size: 1.85rem;
+            font-weight: 500;
+            letter-spacing: -0.5px;
+        }
+
+        /* Card style blocks */
+        .block {
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 0px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            border: 1px solid var(--border-color);
+        }
+
+        .block-header {
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: var(--dark-blue);
+            margin-bottom: 0px;
+            padding-bottom: 0px;
+            border-bottom: 2px solid var(--light-blue);
+        }
+
+        /* Form elements */
+        .form-group {
+            margin-bottom: 0px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 400;
+            color: var(--grey-600);
+            font-size: 0.9rem;
+        }
+
+        select, input[type="date"], input[type="text"] {
+            width: 100%;
+            padding: 6px 12px;
+            border: 3px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 0.85rem;
+            background-color: var(--bg-tertiary);
+            color: var(--white);
+            transition: all 0.2s ease;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: var(--primary-blue);
+            box-shadow: 0 0 0 3px rgba(91, 163, 245, 0.2);
+        }
+
+        select:disabled, input:disabled {
+            background-color: var(--grey-50);
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        select option {
+            background-color: var(--bg-tertiary);
+            color: var(--white);
+        }
+
+        /* Project selection block */
+        .project-selection {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        /* Date filter block */
+        .date-filter-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .date-filter-container .btn {
+            width: 100%;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            white-space: nowrap;
+            height: 41px;
+            box-sizing: border-box;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-blue);
+            color: var(--bg-primary);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background-color: var(--dark-blue);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(91, 163, 245, 0.4);
+        }
+
+        .btn-secondary {
+            background-color: var(--grey-100);
+            color: var(--white);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background-color: var(--grey-200);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-icon {
+            background: none;
+            border: none;
+            color: var(--primary-blue);
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-icon:hover {
+            background-color: var(--light-blue);
+        }
+
+        /* Main content layout */
+        .main-content {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 5px;
+            flex: 1;
+            min-height: 0;
+        }
+
+        /* Left column for filters */
+        .left-column {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            height: 100%;
+            overflow-y: auto;
+        }
+
+        /* Filter panel */
+        .filter-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .filter-panel .block {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .filter-list {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 16px;
+            padding-right: 8px;
+            min-height: 0;
+        }
+
+        .filter-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .filter-list::-webkit-scrollbar-track {
+            background: var(--bg-tertiary);
+            border-radius: 3px;
+        }
+
+        .filter-list::-webkit-scrollbar-thumb {
+            background: var(--grey-300);
+            border-radius: 3px;
+        }
+
+        .filter-list::-webkit-scrollbar-thumb:hover {
+            background: var(--grey-400);
+        }
+
+        .filter-item {
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            background-color: var(--bg-tertiary);
+            transition: background-color 0.2s ease;
+        }
+
+        .filter-item:hover {
+            background-color: var(--light-blue);
+        }
+
+        .filter-item label {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            margin: 0;
+            font-weight: 400;
+            color: var(--grey-600);
+        }
+
+        .filter-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            margin-right: 10px;
+            cursor: pointer;
+            accent-color: var(--primary-blue);
+        }
+
+        .filter-actions {
+            display: flex;
+            gap: 10px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .filter-actions .btn {
+            flex: 1;
+        }
+
+        .filter-info {
+            text-align: center;
+            padding: 12px;
+            background-color: var(--light-blue);
+            border-radius: 6px;
+            margin-top: 12px;
+            font-size: 0.9rem;
+            color: var(--dark-blue);
+        }
+
+        /* Sessions table block */
+        .main-content > .block {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .main-content > .block .block-header {
+            flex-shrink: 0;
+        }
+
+        .main-content > .block .table-info {
+            flex-shrink: 0;
+        }
+
+        /* Table */
+        .table-container {
+            overflow-x: auto;
+            overflow-y: auto;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .table-container::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .table-container::-webkit-scrollbar-track {
+            background: var(--bg-tertiary);
+            border-radius: 3px;
+        }
+
+        .table-container::-webkit-scrollbar-thumb {
+            background: var(--grey-300);
+            border-radius: 3px;
+        }
+
+        .table-container::-webkit-scrollbar-thumb:hover {
+            background: var(--grey-400);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--bg-secondary);
+        }
+
+        thead {
+            background-color: var(--bg-tertiary);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        th {
+            padding: 14px 12px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--dark-blue);
+            font-size: 0.9rem;
+            border-bottom: 2px solid var(--border-color);
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.9rem;
+            color: var(--grey-600);
+        }
+
+        tbody tr {
+            transition: background-color 0.2s ease;
+        }
+
+        tbody tr:hover {
+            background-color: var(--bg-tertiary);
+        }
+
+        .table-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            background-color: var(--bg-tertiary);
+            border-radius: 0 0 8px 8px;
+            border-top: 1px solid var(--border-color);
+            font-size: 0.9rem;
+            color: var(--grey-400);
+        }
+
+        /* Loading spinner */
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--bg-primary);
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .loading-content {
+            background: var(--bg-secondary);
+            padding: 30px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            border: 1px solid var(--border-color);
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--grey-100);
+            border-top-color: var(--primary-blue);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.8);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            max-width: 800px;
+            width: 100%;
+            max-height: 80vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+            border: 1px solid var(--border-color);
+        }
+
+        .modal-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 {
+            color: var(--dark-blue);
+            font-size: 1.3rem;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--grey-400);
+            padding: 0;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+        }
+
+        .modal-close:hover {
+            background-color: var(--bg-tertiary);
+            color: var(--white);
+        }
+
+        .modal-body {
+            padding: 24px;
+            overflow-y: auto;
+            flex: 1;
+            max-height: 500px;
+        }
+
+        .modal-body::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .modal-body::-webkit-scrollbar-track {
+            background: var(--bg-tertiary);
+            border-radius: 3px;
+        }
+
+        .modal-body::-webkit-scrollbar-thumb {
+            background: var(--grey-300);
+            border-radius: 3px;
+        }
+
+        .modal-body pre {
+            background-color: var(--bg-tertiary);
+            padding: 16px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: var(--grey-600);
+        }
+
+        /* Alerts - Pop-up Style */
+        .alert {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 24px 32px;
+            border-radius: 8px;
+            display: none;
+            align-items: center;
+            gap: 12px;
+            z-index: 3000;
+            min-width: 300px;
+            max-width: 500px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+            font-size: 1rem;
+            font-weight: 500;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .alert.active {
+            display: flex;
+        }
+
+        .alert-warning {
+            background-color: #4A3F1F;
+            color: #F6E05E;
+            border: 2px solid #5A4D2F;
+        }
+
+        .alert-error {
+            background-color: #4A1F1F;
+            color: #FC8181;
+            border: 2px solid #5A2F2F;
+        }
+
+        .alert-success {
+            background-color: #1F4A2F;
+            color: #68D391;
+            border: 2px solid #2F5A3F;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--grey-400);
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 300px 1fr;
+            }
+        }
+
+        @media (max-width: 992px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .filter-panel {
+                position: static;
+            }
+
+            .project-selection {
+                grid-template-columns: 1fr;
+            }
+
+            .date-filter-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .side-panel {
+                width: 60px;
+            }
+
+            .container {
+                margin-left: 60px;
+            }
+
+            .side-panel:hover {
+                width: 200px;
+            }
+
+            .side-panel-logo {
+                font-size: 1.5rem;
+            }
+        }
+
+        /* Badge */
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            background-color: var(--light-blue);
+            color: var(--primary-blue);
+        }
+
+        /* Tooltip */
+        .tooltip {
+            position: relative;
+            display: inline-block;
+        }
+
+        .tooltip-text {
+            visibility: hidden;
+            background-color: var(--bg-tertiary);
+            color: var(--white);
+            text-align: center;
+            padding: 6px 10px;
+            border-radius: 4px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            font-size: 0.85rem;
+            opacity: 0;
+            transition: opacity 0.2s;
+            border: 1px solid var(--border-color);
+        }
+
+        .tooltip:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <!-- Side Panel -->
+    <nav class="side-panel">
+        <div class="side-panel-header">
+            <div class="side-panel-logo">🫧</div>
+            <div class="side-panel-title">CALEN AI</div>
+        </div>
+
+        <div class="side-panel-nav">
+            <a href="#" class="side-panel-nav-item">
+                <span class="side-panel-nav-icon">📊</span>
+                <span class="side-panel-nav-text">Monitoring</span>
+            </a>
+            <a href="#" class="side-panel-nav-item">
+                <span class="side-panel-nav-icon">📁</span>
+                <span class="side-panel-nav-text">Projects</span>
+            </a>
+            <a href="#" class="side-panel-nav-item active">
+                <span class="side-panel-nav-icon">📈</span>
+                <span class="side-panel-nav-text">Analytics</span>
+            </a>
+        </div>
+
+        <div class="side-panel-footer">
+            <a href="#" class="side-panel-nav-item">
+                <span class="side-panel-nav-icon">⚙️</span>
+                <span class="side-panel-nav-text">Settings</span>
+            </a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Main Header -->
+        <header class="main-header">
+            <h1>AI Application Session Analytics</h1>
+        </header>
+
+        <!-- Alert Container -->
+        <div id="alertContainer"></div>
+
+        <!-- Main Content: Filter Panel and Table -->
+        <div class="main-content">
+            <!-- Left Column: Project Selection, Date Filter, and Filter Parameters -->
+            <div class="left-column">
+                <!-- Block 1: Project Selection -->
+                <div class="block">
+                    <div class="block-header">Choose the Project</div>
+                    <div class="project-selection">
+                        <div class="form-group">
+                            <label for="projectSelect">Project</label>
+                            <select id="projectSelect">
+                                <option value="">Select a project...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="configSelect">Project Configuration</label>
+                            <select id="configSelect" disabled>
+                                <option value="">Select a configuration...</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Block 2: Date Filter -->
+                <div class="block">
+                    <div class="block-header">Date Range Filter</div>
+                    <div class="date-filter-container">
+                        <div class="form-group">
+                            <label for="startDate">Start Date</label>
+                            <input type="date" id="startDate">
+                        </div>
+                        <div class="form-group">
+                            <label for="endDate">End Date</label>
+                            <input type="date" id="endDate">
+                        </div>
+                        <div class="form-group">
+                            <!--<label>&nbsp;</label> -->
+                            <button class="btn btn-primary" id="findSessionsBtn">
+                                <span id="findBtnText">Find Sessions</span>
+                                <span class="spinner" id="findBtnSpinner" style="display: none;"></span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Block 3: Filter Parameters -->
+                <div class="filter-panel">
+                    <div class="block">
+                        <div class="block-header">Filter Parameters</div>
+                        <div class="filter-list" id="filterList">
+                            <!-- Filters will be populated here -->
+                            <div class="empty-state">
+                                <div class="empty-state-icon">🔍</div>
+                                <p>No filters available.<br>Search sessions first.</p>
+                            </div>
+                        </div>
+                        <div class="filter-actions">
+                            <button class="btn btn-secondary" id="clearFiltersBtn">Clear Filters</button>
+                            <button class="btn btn-primary" id="applyFiltersBtn">Apply Filters</button>
+                        </div>
+                        <div class="filter-info" id="filterInfo" style="display: none;">
+                            <strong id="filterCount">0</strong> filters applied
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Block 4: Sessions Table -->
+            <div class="block">
+                <div class="block-header">Conversation Sessions</div>
+                <div class="table-container">
+                    <table id="sessionsTable">
+                        <thead>
+                            <tr>
+                                <th>Session ID</th>
+                                <th>Date & Time</th>
+                                <th>User ID</th>
+                                <th>Project Name</th>
+                                <th>Conversation</th>
+                                <th>Analysis</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                            <tr>
+                                <td colspan="6">
+                                    <div class="empty-state">
+                                        <div class="empty-state-icon">📊</div>
+                                        <p>No sessions found.<br>Use the filters above to search for sessions.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="table-info" id="tableInfo" style="display: none;">
+                    <span>Showing <strong id="displayedRows">0</strong> of <strong id="totalRows">0</strong> sessions</span>
+                    <span>Last updated: <strong id="lastUpdated">Never</strong></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <p>Loading data...</p>
+        </div>
+    </div>
+
+    <!-- Modal for Conversation/Analysis -->
+    <div class="modal" id="contentModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Content</h3>
+                <button class="modal-close" id="modalCloseBtn">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Content will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ====================================
+        // CONFIGURATION SECTION
+        // ====================================
+        // Replace these URLs with your actual n8n webhook URLs
+
+        const WEBHOOK_URLS = {
+            // Webhook to get list of projects (no parameters needed)
+            getProjects: 'https://flows.9H0e3ACYP5TamJwPOYkseEA5GV3dCy.calen.ai/webhook/7a60c3d3-7e7d-4be2-83ae-6eba62e7471b',
+            
+            // Webhook to get project configurations (send selected project value)
+            // Parameters: { project: "project_value" }
+            getProjectConfigs: 'https://flows.9H0e3ACYP5TamJwPOYkseEA5GV3dCy.calen.ai/webhook/ef5bf64d-c479-470f-ba4d-acf816dc8962',
+            
+            // Webhook to search sessions
+            // Parameters: { projectConfig: "config_value", startDate: "YYYY-MM-DD", endDate: "YYYY-MM-DD" }
+            searchSessions: 'https://flows.9H0e3ACYP5TamJwPOYkseEA5GV3dCy.calen.ai/webhook/80fc252f-d32e-4f3b-bf62-334e6ce15ee9',
+            
+            // Webhook to get conversation content
+            // Parameters: { sessionId: "session_id" }
+            getConversation: 'https://flows.9H0e3ACYP5TamJwPOYkseEA5GV3dCy.calen.ai/webhook/6911d812-83d2-4e7c-963c-9db277bf5d3a',
+            
+            // Webhook to get analysis content
+            // Parameters: { sessionId: "session_id" }
+            getAnalysis: 'https://flows.9H0e3ACYP5TamJwPOYkseEA5GV3dCy.calen.ai/webhook/9125ea7c-d628-4623-819c-6b7fdb05bc58'
+        };
+
+        // ====================================
+        // STATE MANAGEMENT
+        // ====================================
+        let allSessions = [];
+        let filteredSessions = [];
+        let availableFilters = [];
+        let appliedFilters = {};
+
+        // ====================================
+        // UTILITY FUNCTIONS
+        // ====================================
+
+        function showAlert(message, type = 'warning') {
+            const alertContainer = document.getElementById('alertContainer');
+            const alertId = 'alert-' + Date.now();
+
+            const alertHTML = `
+                <div class="alert alert-${type} active" id="${alertId}">
+                    <span>${message}</span>
+                </div>
+            `;
+
+            alertContainer.insertAdjacentHTML('beforeend', alertHTML);
+
+            setTimeout(() => closeAlert(alertId), 2000);
+        }
+
+        function closeAlert(alertId) {
+            const alert = document.getElementById(alertId);
+            if (alert) {
+                alert.classList.remove('active');
+                setTimeout(() => alert.remove(), 300);
+            }
+        }
+
+        function showLoading() {
+            document.getElementById('loadingOverlay').classList.add('active');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.remove('active');
+        }
+
+        function formatDateTime(dateString) {
+            try {
+                const date = new Date(dateString);
+                return date.toLocaleString('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            } catch (e) {
+                return dateString;
+            }
+        }
+
+        // ====================================
+        // API FUNCTIONS
+        // ====================================
+
+        async function makeWebhookRequest(url, data = null) {
+            try {
+                const options = {
+                    method: data ? 'POST' : 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                };
+
+                if (data) {
+                    options.body = JSON.stringify(data);
+                }
+
+                const response = await fetch(url, options);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                return await response.json();
+            } catch (error) {
+                console.error('Webhook request failed:', error);
+                throw error;
+            }
+        }
+
+        // ====================================
+        // PROJECT SELECTION FUNCTIONS
+        // ====================================
+
+        async function loadProjects() {
+            try {
+                showLoading();
+                
+                // Make request to n8n webhook to get projects
+                const response = await makeWebhookRequest(WEBHOOK_URLS.getProjects);
+                
+                const projectSelect = document.getElementById('projectSelect');
+                projectSelect.innerHTML = '<option value="">Select a project...</option>';
+                
+                // Expected response format: { projects: [{value: "proj1", label: "Project 1"}, ...] }
+                if (response.projects && Array.isArray(response.projects)) {
+                    response.projects.forEach(project => {
+                        const option = document.createElement('option');
+                        option.value = project.value;
+                        option.textContent = project.label || project.value;
+                        projectSelect.appendChild(option);
+                    });
+                }
+                
+                hideLoading();
+            } catch (error) {
+                hideLoading();
+                showAlert('Failed to load projects. Please refresh the page.', 'error');
+                console.error('Error loading projects:', error);
+            }
+        }
+
+        async function loadProjectConfigs(projectValue) {
+            try {
+                showLoading();
+                
+                // Send selected project to n8n webhook
+                const response = await makeWebhookRequest(WEBHOOK_URLS.getProjectConfigs, {
+                    project: projectValue
+                });
+                
+                const configSelect = document.getElementById('configSelect');
+                configSelect.innerHTML = '<option value="">Select a configuration...</option>';
+                
+                // Expected response format: { configurations: [{value: "config1", label: "Config 1"}, ...] }
+                if (response.configurations && Array.isArray(response.configurations)) {
+                    response.configurations.forEach(config => {
+                        const option = document.createElement('option');
+                        option.value = config.value;
+                        option.textContent = config.label || config.value;
+                        configSelect.appendChild(option);
+                    });
+                    configSelect.disabled = false;
+                } else {
+                    configSelect.disabled = true;
+                }
+                
+                hideLoading();
+            } catch (error) {
+                hideLoading();
+                showAlert('Failed to load project configurations.', 'error');
+                console.error('Error loading configurations:', error);
+                document.getElementById('configSelect').disabled = true;
+            }
+        }
+
+        // ====================================
+        // SESSION SEARCH FUNCTIONS
+        // ====================================
+
+        async function searchSessions() {
+            const projectConfig = document.getElementById('configSelect').value;
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+
+            // Validation
+            if (!projectConfig) {
+                showAlert('Please select a project configuration.', 'warning');
+                return;
+            }
+
+            if (!startDate || !endDate) {
+                showAlert('Please select both start and end dates.', 'warning');
+                return;
+            }
+
+            if (new Date(startDate) > new Date(endDate)) {
+                showAlert('Start date cannot be after end date.', 'warning');
+                return;
+            }
+
+            try {
+                const findBtn = document.getElementById('findSessionsBtn');
+                findBtn.disabled = true;
+                document.getElementById('findBtnText').textContent = 'Searching...';
+                document.getElementById('findBtnSpinner').style.display = 'inline-block';
+
+                // Send parameters to n8n webhook
+                const response = await makeWebhookRequest(WEBHOOK_URLS.searchSessions, {
+                    projectConfig: projectConfig,
+                    startDate: startDate,
+                    endDate: endDate
+                });
+
+                if (response.sessions && Array.isArray(response.sessions)) {
+                    allSessions = response.sessions;
+                    filteredSessions = [...allSessions];
+                    
+                    // Extract and populate filters
+                    if (response.filters && Array.isArray(response.filters)) {
+                        availableFilters = response.filters;
+                        populateFilters();
+                    } else {
+                        // Auto-generate filters from session data if not provided
+                        extractFiltersFromSessions();
+                    }
+                    
+                    renderTable();
+                    updateTableInfo();
+                    showAlert(`Found ${allSessions.length} sessions.`, 'success');
+                } else {
+                    allSessions = [];
+                    filteredSessions = [];
+                    renderTable();
+                    showAlert('No sessions found for the selected criteria.', 'warning');
+                }
+
+            } catch (error) {
+                showAlert('Failed to search sessions. Please try again.', 'error');
+                console.error('Error searching sessions:', error);
+            } finally {
+                const findBtn = document.getElementById('findSessionsBtn');
+                findBtn.disabled = false;
+                document.getElementById('findBtnText').textContent = 'Find Sessions';
+                document.getElementById('findBtnSpinner').style.display = 'none';
+            }
+        }
+
+        // ====================================
+        // FILTER FUNCTIONS
+        // ====================================
+
+        function extractFiltersFromSessions() {
+            // Auto-generate filters from session data
+            const filterMap = new Map();
+            
+            allSessions.forEach(session => {
+                if (session.filters && typeof session.filters === 'object') {
+                    Object.entries(session.filters).forEach(([key, value]) => {
+                        if (!filterMap.has(key)) {
+                            filterMap.set(key, new Set());
+                        }
+                        filterMap.get(key).add(value);
+                    });
+                }
+            });
+
+            availableFilters = Array.from(filterMap.entries()).map(([key, values]) => ({
+                key: key,
+                label: key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' '),
+                values: Array.from(values)
+            }));
+
+            populateFilters();
+        }
+
+        function populateFilters() {
+            const filterList = document.getElementById('filterList');
+            
+            if (availableFilters.length === 0) {
+                filterList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🔍</div>
+                        <p>No filters available for the current sessions.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            filterList.innerHTML = '';
+            
+            availableFilters.forEach(filter => {
+                const filterGroup = document.createElement('div');
+                filterGroup.style.marginBottom = '20px';
+                
+                const filterLabel = document.createElement('div');
+                filterLabel.style.fontWeight = '600';
+                filterLabel.style.marginBottom = '8px';
+                filterLabel.style.color = 'var(--dark-blue)';
+                filterLabel.textContent = filter.label;
+                filterGroup.appendChild(filterLabel);
+
+                filter.values.forEach(value => {
+                    const filterItem = document.createElement('div');
+                    filterItem.className = 'filter-item';
+                    
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.id = `filter-${filter.key}-${value}`;
+                    checkbox.dataset.filterKey = filter.key;
+                    checkbox.dataset.filterValue = value;
+                    
+                    const label = document.createElement('label');
+                    label.htmlFor = checkbox.id;
+                    label.appendChild(checkbox);
+                    label.appendChild(document.createTextNode(value));
+                    
+                    filterItem.appendChild(label);
+                    filterGroup.appendChild(filterItem);
+                });
+
+                filterList.appendChild(filterGroup);
+            });
+        }
+
+        function applyFilters() {
+            // Collect all checked filters
+            appliedFilters = {};
+            
+            const checkboxes = document.querySelectorAll('#filterList input[type="checkbox"]:checked');
+            checkboxes.forEach(checkbox => {
+                const key = checkbox.dataset.filterKey;
+                const value = checkbox.dataset.filterValue;
+                
+                if (!appliedFilters[key]) {
+                    appliedFilters[key] = [];
+                }
+                appliedFilters[key].push(value);
+            });
+
+            // Filter sessions based on applied filters
+            filteredSessions = allSessions.filter(session => {
+                if (Object.keys(appliedFilters).length === 0) {
+                    return true; // No filters applied, show all
+                }
+
+                // Check if session matches all applied filter categories
+                return Object.entries(appliedFilters).every(([key, values]) => {
+                    if (!session.filters || !session.filters[key]) {
+                        return false;
+                    }
+                    return values.includes(session.filters[key]);
+                });
+            });
+
+            renderTable();
+            updateTableInfo();
+            updateFilterCount();
+            
+            showAlert(`Applied ${Object.keys(appliedFilters).length} filter(s). Showing ${filteredSessions.length} sessions.`, 'success');
+        }
+
+        function clearFilters() {
+            // Uncheck all checkboxes
+            const checkboxes = document.querySelectorAll('#filterList input[type="checkbox"]');
+            checkboxes.forEach(checkbox => checkbox.checked = false);
+            
+            appliedFilters = {};
+            filteredSessions = [...allSessions];
+            
+            renderTable();
+            updateTableInfo();
+            updateFilterCount();
+            
+            showAlert('Filters cleared.', 'success');
+        }
+
+        function updateFilterCount() {
+            const filterCount = Object.keys(appliedFilters).length;
+            const filterInfo = document.getElementById('filterInfo');
+            const filterCountEl = document.getElementById('filterCount');
+            
+            if (filterCount > 0) {
+                filterInfo.style.display = 'block';
+                filterCountEl.textContent = filterCount;
+            } else {
+                filterInfo.style.display = 'none';
+            }
+        }
+
+        // ====================================
+        // TABLE RENDERING FUNCTIONS
+        // ====================================
+
+        function renderTable() {
+            const tableBody = document.getElementById('tableBody');
+            
+            if (filteredSessions.length === 0) {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="6">
+                            <div class="empty-state">
+                                <div class="empty-state-icon">📊</div>
+                                <p>No sessions match the current filters.</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tableBody.innerHTML = '';
+            
+            filteredSessions.forEach(session => {
+                const row = document.createElement('tr');
+                
+                row.innerHTML = `
+                    <td><span class="badge">${session.session_id}</span></td>
+                    <td>${formatDateTime(session.datetime)}</td>
+                    <td>${session.user_id}</td>
+                    <td>${session.project_name}</td>
+                    <td>
+                        <button class="btn-icon tooltip" onclick="viewConversation('${session.session_id}')">
+                            💬
+                            <span class="tooltip-text">View Conversation</span>
+                        </button>
+                    </td>
+                    <td>
+                        <button class="btn-icon tooltip" onclick="viewAnalysis('${session.session_id}')">
+                            📊
+                            <span class="tooltip-text">View Analysis</span>
+                        </button>
+                    </td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+        }
+
+        function updateTableInfo() {
+            const tableInfo = document.getElementById('tableInfo');
+            const displayedRows = document.getElementById('displayedRows');
+            const totalRows = document.getElementById('totalRows');
+            const lastUpdated = document.getElementById('lastUpdated');
+            
+            if (allSessions.length > 0) {
+                tableInfo.style.display = 'flex';
+                displayedRows.textContent = filteredSessions.length;
+                totalRows.textContent = allSessions.length;
+                lastUpdated.textContent = new Date().toLocaleTimeString();
+            } else {
+                tableInfo.style.display = 'none';
+            }
+        }
+
+        // ====================================
+        // MODAL FUNCTIONS
+        // ====================================
+
+        async function viewConversation(sessionId) {
+            try {
+                showLoading();
+                
+                // Send session_id to n8n webhook to get conversation
+                const response = await makeWebhookRequest(WEBHOOK_URLS.getConversation, {
+                    sessionId: sessionId
+                });
+
+                // Expected response format: { content: "conversation text..." }
+                showModal('Conversation - ' + sessionId, response.content || 'No content available');
+                
+                hideLoading();
+            } catch (error) {
+                hideLoading();
+                showAlert('Failed to load conversation.', 'error');
+                console.error('Error loading conversation:', error);
+            }
+        }
+
+        async function viewAnalysis(sessionId) {
+            try {
+                showLoading();
+                
+                // Send session_id to n8n webhook to get analysis
+                const response = await makeWebhookRequest(WEBHOOK_URLS.getAnalysis, {
+                    sessionId: sessionId
+                });
+
+                // Expected response format: { content: "analysis text..." }
+                showModal('Analysis - ' + sessionId, response.content || 'No content available');
+                
+                hideLoading();
+            } catch (error) {
+                hideLoading();
+                showAlert('Failed to load analysis.', 'error');
+                console.error('Error loading analysis:', error);
+            }
+        }
+
+        function showModal(title, content) {
+            const modal = document.getElementById('contentModal');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalBody = document.getElementById('modalBody');
+            
+            modalTitle.textContent = title;
+            modalBody.innerHTML = `<pre>${content}</pre>`;
+            
+            modal.classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('contentModal').classList.remove('active');
+        }
+
+        // ====================================
+        // EVENT LISTENERS
+        // ====================================
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load projects on page load
+            loadProjects();
+
+            // Project selection change
+            document.getElementById('projectSelect').addEventListener('change', function(e) {
+                const projectValue = e.target.value;
+                if (projectValue) {
+                    loadProjectConfigs(projectValue);
+                } else {
+                    document.getElementById('configSelect').disabled = true;
+                    document.getElementById('configSelect').innerHTML = '<option value="">Select a configuration...</option>';
+                }
+            });
+
+            // Find Sessions button
+            document.getElementById('findSessionsBtn').addEventListener('click', searchSessions);
+
+            // Filter buttons
+            document.getElementById('applyFiltersBtn').addEventListener('click', applyFilters);
+            document.getElementById('clearFiltersBtn').addEventListener('click', clearFilters);
+
+            // Modal close
+            document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+            
+            // Close modal when clicking outside
+            document.getElementById('contentModal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeModal();
+                }
+            });
+
+            // Set default dates (last 7 days)
+            const endDate = new Date();
+            const startDate = new Date();
+            startDate.setDate(startDate.getDate() - 7);
+            
+            document.getElementById('endDate').valueAsDate = endDate;
+            document.getElementById('startDate').valueAsDate = startDate;
+        });
+
+        // ====================================
+        // GLOBAL FUNCTIONS (accessible from HTML)
+        // ====================================
+        window.viewConversation = viewConversation;
+        window.viewAnalysis = viewAnalysis;
+    </script>
+</body>
+</html>
